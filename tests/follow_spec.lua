@@ -201,4 +201,24 @@ env.canaccessvalue = function(value)
 end
 assert(ns.StartFollowing("party1"), "a secret answer does not refuse the follow")
 
+-- Restarting after a stop must re-attach the follow driver's OnUpdate so moving members still replan.
+local restarted = journeys
+member = { map = 1, x = 2400, y = -1400 }
+driver.update(1)
+frames()
+assert(journeys == restarted + 1, "a restarted follow still ticks its driver and replans")
+-- A queued replan from before a restart must not overwrite the new follow destination.
+member = { map = 1, x = 2500, y = -1200 }
+driver.update(1)
+local beforeRestart = journeys
+member = { map = 1, x = 2600, y = -1000 }
+assert(ns.StartFollowing("party1"), "restarting while a replan is queued succeeds")
+frames()
+assert(journeys == beforeRestart + 1, "stale queued replan is cleared on restart")
+ns.StopFollowing()
+member = { map = 1, x = 2700, y = -800 }
+driver.update(1)
+frames()
+assert(journeys == beforeRestart + 1, "stopping detaches the follow driver again")
+
 print("follow: ok")
